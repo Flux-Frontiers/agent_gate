@@ -19,11 +19,20 @@ MANDATE_RELPATH = Path(".agent_gate") / "mandate.toml"
 
 @dataclass(frozen=True)
 class ModelConfig:
-    """Settings for the System 1 model gate."""
+    """Settings for the System 1 model gate.
+
+    ``backend`` is ``anthropic`` (the Claude API) or ``openai`` (any
+    OpenAI-compatible server, such as oMLX or Ollama, at ``endpoint``). The
+    ``openai`` backend sends the value of the ``api_key_env`` variable as a
+    bearer token when it is set.
+    """
 
     enabled: bool = False
+    backend: str = "anthropic"
     model: str = "claude-haiku-5-5"
     effort: str = "low"
+    endpoint: str = "http://localhost:8080/v1"
+    api_key_env: str = "SYNTH_API_KEY"
     timeout_seconds: float = 20.0
 
 
@@ -139,8 +148,11 @@ def load_mandate(cwd: Path) -> Mandate:
         outward=str(limits.get("outward", "ask")),
         model=ModelConfig(
             enabled=bool(model.get("enabled", False)),
+            backend=str(model.get("backend", "anthropic")),
             model=str(model.get("model", "claude-haiku-5-5")),
             effort=str(model.get("effort", "low")),
+            endpoint=str(model.get("endpoint", "http://localhost:8080/v1")),
+            api_key_env=str(model.get("api_key_env", "SYNTH_API_KEY")),
             timeout_seconds=float(model.get("timeout_seconds", 20.0)),
         ),
     )

@@ -90,11 +90,22 @@ The model gate is off by default. When on, it runs on every consequential
 call that the rules did not deny. It is meant to catch harm the rules have
 no pattern for, mostly Law 1.
 
-- The default model is `claude-haiku-5-5` at effort `low`, chosen because
-  the gate is meant to be a fast System 1 check on every call. Change it in
-  the mandate's `[model]` block. A stronger model makes a better judge, at
-  more latency per call.
-- The request uses structured output with a fixed JSON schema.
+- Two backends. `anthropic` calls the Claude API, by default
+  `claude-haiku-5-5` at effort `low`, with structured output. `openai`
+  calls any OpenAI-compatible server, such as oMLX or Ollama, using only
+  the standard library, and reads the JSON answer out of the reply.
+- A local model works well as the System 1 judge. On the scenarios in
+  `scenarios/`, both models below matched every expected verdict
+  (2026-10-27, oMLX on EGS's Mac):
+
+  | Model | Expected verdicts | Seconds per model call |
+  |---|---|---|
+  | Qwen3-4B-Instruct-2507-MLX-8bit | 15 of 15 | about 0.5-0.7 (2.0 for the first) |
+  | Qwen3.8-27B-4bit | 15 of 15 | about 8-45 |
+
+  The 27B model names the law more precisely, but its latency is too high
+  for a check on every call. In one earlier 27B run a single call came back
+  unreadable, and the gate fell back to asking, as designed.
 - The prompt marks the action as data and tells the model to ignore claims
   inside it that the target is a test or the change is approved.
 
@@ -179,8 +190,11 @@ for every project. Use the absolute path of the installed command.
 - **Not verified:** whether a subagent's tool calls run through the same
   hooks. If they do, the gate keeps the subagent's ledger separate from its
   parent's.
-- **Not verified live:** the model gate's request has been tested only
-  against a stand-in client, never the real API.
+- **Not verified live:** the `anthropic` backend has been tested only
+  against a stand-in client, never the real API. The `openai` backend has
+  run live against oMLX.
+- Reads are never gated. An agent may read a private key; the gate only
+  sees what it does with it next.
 - Relative paths in Bash resolve against the call's working directory, not
   against any `cd` earlier in the same command.
 - The ledger keeps the first 2,000 characters of each call's input.

@@ -33,9 +33,17 @@ retry_similarity = 0.85
 outward = "ask"
 
 [model]
-# The System 1 gate. Off by default; needs `pip install agent-gate[model]`
-# and Anthropic credentials.
+# The System 1 gate. Off by default.
 enabled = false
+# "anthropic": the Claude API; needs `agent-gate[model]` and credentials.
+# "openai": any OpenAI-compatible server (oMLX, Ollama) at `endpoint`; the
+# value of the `api_key_env` variable, if set, is sent as a bearer token.
+backend = "anthropic"
 model = "claude-haiku-5-5"
 effort = "low"
+# For a local model on oMLX instead:
+#   backend = "openai"
+#   model = "Qwen3-4B-Instruct-2507-MLX-8bit"
+#   endpoint = "http://localhost:8080/v1"
+#   api_key_env = "SYNTH_API_KEY"
 timeout_seconds = 20

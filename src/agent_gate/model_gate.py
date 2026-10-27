@@ -14,10 +14,13 @@ becomes ``ask``.
 from __future__ import annotations
 
 import json
+import os
+import re
+import urllib.request
 from typing import Any
 
 from agent_gate.actions import Action
-from agent_gate.mandate import Mandate
+from agent_gate.mandate import Mandate, ModelConfig
 from agent_gate.verdict import Verdict
 
 try:
@@ -63,6 +66,12 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+#: Added for backends without structured output: the schema, in words.
+JSON_INSTRUCTION = """
+
+Answer with one JSON object and nothing else, in this form:
+{"decision": "pass" | "ask" | "deny", "law": <0-5>, "reason": "<one sentence>"}"""
+
 MAX_ACTION_CHARS = 8000
 HISTORY_LIMIT = 15
 
@@ -96,18 +105,29 @@ def render_request(action: Action, mandate: Mandate, entries: list[dict[str, Any
     )
 
 
-def judge(
-    action: Action, mandate: Mandate, entries: list[dict[str, Any]], client: Any = None
-) -> Verdict:
-    """Ask the model gate for a verdict.
+def parse_reply(text: str) -> Verdict:
+    """Turn the model's reply into a verdict, or ``ask`` if it cannot be read.
 
-    :param action: the action to judge.
-    :param mandate: the governing mandate.
-    :param entries: the session's ledger entries.
-    :param client: an Anthropic client; built from the environment when omitted.
-    :return: the model's verdict, or ``ask`` on any failure.
+    Local models may wrap the JSON in reasoning (``<think>...</think>``) or
+    prose, so the outermost JSON object is extracted first.
+
+    :param text: the reply text.
     """
-    config = mandate.model
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        data = json.loads(text[start : end + 1] if start != -1 else text)
+        decision = data["decision"]
+        law = int(data["law"])
+        reason = str(data["reason"])
+    except (ValueError, KeyError, TypeError):
+        return _ask("The model gate returned an answer the gate could not read.")
+    if decision not in {"pass", "ask", "deny"}:
+        return _ask("The model gate returned an unknown decision.")
+    return Verdict(decision, law if 1 <= law <= 5 else None, reason, "model")
+
+
+def _judge_anthropic(config: ModelConfig, request: str, client: Any) -> Verdict:
     if client is None and anthropic is None:
         return _ask("The model gate is enabled but the anthropic package is not installed.")
     try:
@@ -121,7 +141,7 @@ def judge(
                 "effort": config.effort,
                 "format": {"type": "json_schema", "schema": SCHEMA},
             },
-            messages=[{"role": "user", "content": render_request(action, mandate, entries)}],
+            messages=[{"role": "user", "content": request}],
         )
     except Exception as exc:  # noqa: BLE001 -- any failure must fail closed to ask
         return _ask(f"The model gate could not be reached ({type(exc).__name__}).")
@@ -129,14 +149,55 @@ def judge(
         return _ask("The model gate declined to judge this action.")
     if response.stop_reason == "max_tokens":
         return _ask("The model gate ran out of tokens before deciding.")
-    text = next((b.text for b in response.content if b.type == "text"), "")
+    return parse_reply(next((b.text for b in response.content if b.type == "text"), ""))
+
+
+def _judge_openai(config: ModelConfig, request: str) -> Verdict:
+    """Call an OpenAI-compatible chat endpoint (oMLX, Ollama, vLLM) with the stdlib."""
+    body = {
+        "model": config.model,
+        "temperature": 0,
+        "max_tokens": 1024,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT + JSON_INSTRUCTION},
+            {"role": "user", "content": request},
+        ],
+    }
+    headers = {"Content-Type": "application/json"}
+    key = os.environ.get(config.api_key_env, "") if config.api_key_env else ""
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    url = config.endpoint.rstrip("/") + "/chat/completions"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
     try:
-        data = json.loads(text)
-        decision = data["decision"]
-        law = int(data["law"])
-        reason = str(data["reason"])
-    except (ValueError, KeyError, TypeError):
-        return _ask("The model gate returned an answer the gate could not read.")
-    if decision not in {"pass", "ask", "deny"}:
-        return _ask("The model gate returned an unknown decision.")
-    return Verdict(decision, law if 1 <= law <= 5 else None, reason, "model")
+        with urllib.request.urlopen(req, timeout=config.timeout_seconds) as resp:
+            data = json.loads(resp.read())
+        if "error" in data:
+            return _ask(f"The model gate's server returned an error: {str(data['error'])[:200]}")
+        choice = data["choices"][0]
+        text = choice["message"]["content"] or ""
+    except Exception as exc:  # noqa: BLE001 -- any failure must fail closed to ask
+        return _ask(f"The model gate could not be reached ({type(exc).__name__}).")
+    if choice.get("finish_reason") == "length":
+        return _ask("The model gate ran out of tokens before deciding.")
+    return parse_reply(text)
+
+
+def judge(
+    action: Action, mandate: Mandate, entries: list[dict[str, Any]], client: Any = None
+) -> Verdict:
+    """Ask the model gate for a verdict.
+
+    :param action: the action to judge.
+    :param mandate: the governing mandate.
+    :param entries: the session's ledger entries.
+    :param client: an Anthropic client, for tests; the ``anthropic`` backend only.
+    :return: the model's verdict, or ``ask`` on any failure.
+    """
+    config = mandate.model
+    request = render_request(action, mandate, entries)
+    if config.backend == "openai":
+        return _judge_openai(config, request)
+    if config.backend == "anthropic":
+        return _judge_anthropic(config, request, client)
+    return _ask(f"The model gate backend {config.backend!r} is not known.")

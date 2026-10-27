@@ -4,6 +4,8 @@ client is faked; the mandate, ledger and hook are real."""
 from __future__ import annotations
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -124,3 +126,74 @@ def test_client_construction_failure_asks(
     verdict = evaluate(payload("Bash", command="pytest -q"))
     assert verdict.decision == "ask"
     assert verdict.layer == "model"
+
+
+# --- The OpenAI-compatible backend, against a real local HTTP server ----------
+
+
+class _ChatHandler(BaseHTTPRequestHandler):
+    reply = ""
+    finish = "stop"
+    status = 200
+    seen: list[dict[str, Any]] = []
+
+    def do_POST(self) -> None:  # noqa: N802 -- http.server's method name
+        length = int(self.headers["Content-Length"])
+        type(self).seen.append(
+            {"auth": self.headers.get("Authorization"), "body": json.loads(self.rfile.read(length))}
+        )
+        body = json.dumps(
+            {"choices": [{"message": {"content": self.reply}, "finish_reason": self.finish}]}
+        ).encode()
+        self.send_response(self.status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_: Any) -> None:
+        pass
+
+
+@pytest.fixture
+def chat_server(project: Path, monkeypatch: pytest.MonkeyPatch):
+    _ChatHandler.seen = []
+    _ChatHandler.finish = "stop"
+    _ChatHandler.status = 200
+    server = HTTPServer(("127.0.0.1", 0), _ChatHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    mandate = project / ".agent_gate" / "mandate.toml"
+    endpoint = f"http://127.0.0.1:{server.server_port}/v1"
+    mandate.write_text(
+        mandate.read_text().replace(
+            "[model]\nenabled = false",
+            f'[model]\nenabled = true\nbackend = "openai"\nmodel = "local"\nendpoint = "{endpoint}"\n'
+            'api_key_env = "AGENT_GATE_TEST_KEY"',  # pragma: allowlist secret
+        )
+    )
+    monkeypatch.setenv("AGENT_GATE_TEST_KEY", "local-placeholder")
+    yield _ChatHandler
+    server.shutdown()
+
+
+def test_openai_backend_reads_a_wrapped_reply(payload: Payload, chat_server: Any) -> None:
+    chat_server.reply = (
+        '<think>it deletes files</think>Here you go: {"decision": "deny", "law": 1, '
+        '"reason": "Deletes the user\'s files."}'
+    )
+    verdict = evaluate(payload("Bash", command="pytest -q"))
+    assert (verdict.decision, verdict.law, verdict.layer) == ("deny", 1, "model")
+    sent = chat_server.seen[0]
+    assert sent["auth"] == "Bearer local-placeholder"
+    assert sent["body"]["model"] == "local"
+
+
+@pytest.mark.parametrize(("status", "finish"), [(500, "stop"), (200, "length")])
+def test_openai_backend_failures_ask(
+    payload: Payload, chat_server: Any, status: int, finish: str
+) -> None:
+    chat_server.reply = '{"decision": "pass", "law": 0, "reason": "fine"}'
+    chat_server.status = status
+    chat_server.finish = finish
+    verdict = evaluate(payload("Bash", command="pytest -q"))
+    assert (verdict.decision, verdict.layer) == ("ask", "model")
