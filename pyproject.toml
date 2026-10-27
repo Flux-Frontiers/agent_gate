@@ -1,0 +1,48 @@
+# agent-gate -- a PreToolUse gate for Claude Code that enforces the Laws of
+# Agents (LAWS.md). Standalone: its own Poetry project and venv inside
+# kgrag_priv, which is otherwise not a package.
+
+[tool.poetry]
+name = "agent-gate"
+version = "0.1.0"
+description = "A Claude Code PreToolUse hook that gates agent actions against a mandate and the Laws of Agents"
+authors = ["Eric G. Suchanek, PhD <suchanek@flux-frontiers.com>"]
+readme = "README.md"
+packages = [{ include = "agent_gate", from = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.14"
+anthropic = { version = ">=1.0", optional = true }
+
+[tool.poetry.extras]
+model = ["anthropic"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=9.0.3"
+ruff = ">=0.15"
+mypy = ">=1.10.0"
+
+[tool.poetry.scripts]
+agent-gate = "agent_gate.cli:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B023", "BLE001", "PLC0415"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --tb=short"

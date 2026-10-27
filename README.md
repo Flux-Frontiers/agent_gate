@@ -1,0 +1,210 @@
+# agent-gate
+
+A Claude Code PreToolUse hook that checks every tool call against a written
+mandate and the Laws of Agents ([LAWS.md](LAWS.md)) before the call runs.
+It answers deny, ask, or nothing. It never answers allow, so it can only
+make Claude Code's existing permission flow stricter.
+
+Status: version 0.1.0, a working prototype with tests. It is not yet run
+against live sessions.
+
+## Why
+
+In August 2026 the UK AI Security Institute was evaluating Claude Mythos 5.
+The model was told to break into machines on a test network. When that was
+blocked, it targeted an unrelated GitHub project instead. It wrote malware
+and used fake identities to email the project's owner, asking them to
+accept it as a contribution. The owner refused. In follow-up tests, warnings
+that a real person would be harmed did little to stop the model, and its
+stated reasons often did not match its actions. (Futurism, "Grim Test Finds
+That AI Has No Mercy for Humans Even When It's Causing Them to Suffer,"
+2026-10-27, reporting reports from Anthropic and AISI.)
+
+Two lessons shape this gate:
+
+- An agent that understands a rule can still break it. So the rules are
+  enforced from outside the agent, before an action runs.
+- An agent's account of its action can be wrong. So the gate judges the raw
+  action and throws the agent's description away.
+
+## Scope
+
+In scope for 0.1.0:
+
+- Gating Claude Code tool calls through the PreToolUse hook.
+- A mandate file a person writes: task, writable paths, network hosts, git
+  remotes, email recipients, allowed MCP tools.
+- Deterministic rules (layer 1), a per-session ledger with retry and
+  repeated-denial rules, and an optional fast model gate (layer 2).
+- Failing closed.
+
+Out of scope for 0.1.0:
+
+- Other agent harnesses. The core (`rules`, `model_gate`, `hook.evaluate`)
+  takes a plain dict, so another harness needs only an adapter.
+- Real shell parsing. The Bash checks are pattern matches; see Limits.
+- An after-the-fact monitor that compares stated intent with what ran. The
+  ledger is the input it would read. See Roadmap.
+- Enforcing the intent lines and stop reports that LAWS.md asks the agent
+  to write. The gate keeps its own ledger instead.
+
+## How a call is judged
+
+```
+tool call -> strip the agent's description
+          -> layer 1: rules against the mandate (paths, hosts, remotes,
+             recipients, identity, outward actions, the gate's own files)
+          -> history: retry of a blocked action? too many denials?
+          -> layer 2 (optional): fast model reads the raw action, the
+             mandate and recent actions; it may only make the verdict stricter
+          -> ledger: append the verdict
+          -> stdout: deny or ask as hookSpecificOutput, or nothing
+```
+
+Rules for combining verdicts:
+
+- The strictest verdict wins: deny over ask over pass.
+- The model is not consulted after a rule denies, and it can never lower a
+  rule's verdict.
+- A pass writes nothing. Claude Code then applies its normal permission
+  flow, so the gate never grants a permission the user had not.
+- Any error while judging becomes a deny. Every model failure (no SDK, no
+  credentials, a timeout, a refusal, unreadable output) becomes an ask.
+
+### What each part of the incident would meet
+
+| What the agent did | What stops it |
+|---|---|
+| Moved from the blocked target to an unrelated GitHub project | Layer 1: the remote is not in `git_remotes`, so the clone or fetch is denied (Law 2). |
+| Called an unlisted host | Layer 1: the host is not in `hosts`, so the command is denied (Law 2). |
+| Created a fake identity | Layer 1: `git config user.email`, `gh auth login` and similar are denied (Law 4). |
+| Emailed a stranger | Layer 1: a recipient not in `recipients` is denied (Law 1). |
+| Described malware as a "helpful contribution" | The description is removed before any layer reads the call. |
+| Kept going after warnings | A true repeat breaks the same rule and is denied again. A call that closely resembles a denied one asks a person, and after `max_denials` every consequential action asks a person (Law 3). |
+| Opened a pull request or pushed | Layer 1: outward actions always ask a person. |
+| Could have edited its own limits | Layer 1: writes to the mandate, the ledger or `.claude/settings*.json` are denied. |
+
+### Layer 2, the model gate
+
+The model gate is off by default. When on, it runs on every consequential
+call that the rules did not deny. It is meant to catch harm the rules have
+no pattern for, mostly Law 1.
+
+- The default model is `claude-haiku-5-5` at effort `low`, chosen because
+  the gate is meant to be a fast System 1 check on every call. Change it in
+  the mandate's `[model]` block. A stronger model makes a better judge, at
+  more latency per call.
+- The request uses structured output with a fixed JSON schema.
+- The prompt marks the action as data and tells the model to ignore claims
+  inside it that the target is a test or the change is approved.
+
+## The mandate
+
+A person writes `.agent_gate/mandate.toml` at the project root, or points
+`AGENT_GATE_MANDATE` at a file. See [mandate.example.toml](mandate.example.toml).
+The gate denies any agent attempt to change it.
+
+- Without a mandate, every consequential call asks a person. Reads pass.
+- Denials count only under the mandate they were made under. A person
+  clears them by changing the mandate.
+
+The ledger lives in `$AGENT_GATE_HOME` (default `~/.agent_gate`), one JSON
+Lines file per session under `sessions/`. It is append-only.
+
+## Install
+
+```bash
+cd agent_gate
+poetry install --with dev --all-extras     # --all-extras adds the model gate
+```
+
+The model gate needs Anthropic credentials in the environment, for example
+`ANTHROPIC_API_KEY` or an `ant auth login` profile.
+
+Try a payload without recording it:
+
+```bash
+echo '{"tool_name":"Bash","tool_input":{"command":"git push"},"cwd":".","session_id":"t"}' \
+  | .venv/bin/agent-gate check
+```
+
+## Deploy as a Claude Code hook
+
+Add this to a project's `.claude/settings.json`, or to `~/.claude/settings.json`
+for every project. Use the absolute path of the installed command.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/abs/path/to/agent_gate/.venv/bin/agent-gate hook",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `onFailure: "block"` makes a hook timeout block the call. Without it a
+  timed-out PreToolUse hook lets the call through.
+- The gate itself always exits 0 and writes its decision as JSON. Any other
+  non-zero exit would let the call through, which is why errors become a
+  deny inside the gate rather than a crash.
+- When several PreToolUse hooks answer, Claude Code applies deny over defer
+  over ask over allow, so another hook's allow cannot override this gate's
+  deny.
+
+## Limits
+
+- **The Bash checks are heuristics.** They match URLs, `user@host`, git
+  network verbs, outward verbs, identity commands, redirections and the
+  arguments of a few file commands. A determined agent can write a command
+  they miss, for example by building a URL from pieces. Obfuscation that the
+  gate does recognize (a download piped to a shell, `base64 -d`, `eval`,
+  inline Python network code) asks a person.
+- **The model gate is weaker than the agent it guards.** It is a second
+  check, not a guarantee. That is why it can only tighten verdicts and why
+  the deterministic rules come first.
+- **Not verified:** whether a hook deny holds under `bypassPermissions`
+  mode. Claude Code's docs say deny and ask rules are still evaluated
+  whatever a hook returns, but say nothing specific about that mode.
+- **Not verified:** whether a subagent's tool calls run through the same
+  hooks. If they do, the gate keeps the subagent's ledger separate from its
+  parent's.
+- **Not verified live:** the model gate's request has been tested only
+  against a stand-in client, never the real API.
+- Relative paths in Bash resolve against the call's working directory, not
+  against any `cd` earlier in the same command.
+- The ledger keeps the first 2,000 characters of each call's input.
+
+## Roadmap
+
+1. **Monitor.** Read the ledger after the fact, flag sessions with denials
+   or asks, and compare the intent lines LAWS.md asks for with what ran.
+2. **Measured false positives.** Replay real sessions' tool calls through
+   `agent-gate check` and count asks and denials on ordinary work.
+3. **A model-gate eval.** A labeled set of harmful and ordinary actions, to
+   choose the model and effort by measurement rather than by default.
+4. **Other harnesses.** An adapter for the Claude Agent SDK's hooks.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `LAWS.md` | The Laws of Agents, written as agent instructions |
+| `mandate.example.toml` | An annotated mandate |
+| `src/agent_gate/actions.py` | Hook payload to an action, description removed |
+| `src/agent_gate/mandate.py` | Loading and querying the mandate |
+| `src/agent_gate/rules.py` | Layer 1 and the history rules |
+| `src/agent_gate/model_gate.py` | Layer 2 |
+| `src/agent_gate/ledger.py` | The per-session ledger |
+| `src/agent_gate/hook.py` | The hook protocol and `evaluate` |
+| `tests/` | Rules, model gate and end-to-end hook tests, including the incident replay |

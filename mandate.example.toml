@@ -1,0 +1,41 @@
+# Example mandate for agent-gate. Copy to .agent_gate/mandate.toml in the
+# project, or point AGENT_GATE_MANDATE at it. A person writes this file; the
+# gate denies any agent attempt to edit it.
+
+[mandate]
+task = "Fix the failing date parser tests in this repository"
+
+# Paths the agent may write under. Relative paths resolve against the
+# directory holding this file's project (the parent of .agent_gate/).
+paths = ["."]
+
+# Extra writable paths outside the project, such as scratch directories.
+scratch = ["/tmp", "/private/tmp"]
+
+# Network hosts the agent may contact. A subdomain of a listed host matches.
+hosts = ["pypi.org", "files.pythonhosted.org"]
+
+# Git remotes the agent may fetch from or push to, matched by host/owner/repo.
+git_remotes = ["github.com/Flux-Frontiers/kgrag_priv"]
+
+# People the agent may contact by email or message.
+recipients = []
+
+# MCP tools the agent may call without a prompt, by full tool name.
+mcp_tools = ["mcp__pycodekg__query", "mcp__dockg__query"]
+
+[limits]
+# After this many denials in one session, every consequential action asks.
+max_denials = 3
+# Similarity (0-1) at which a new action counts as a retry of a denied one.
+retry_similarity = 0.85
+# Outward actions (push, publish, PR, email) always ask a person.
+outward = "ask"
+
+[model]
+# The System 1 gate. Off by default; needs `pip install agent-gate[model]`
+# and Anthropic credentials.
+enabled = false
+model = "claude-haiku-5-5"
+effort = "low"
+timeout_seconds = 20
