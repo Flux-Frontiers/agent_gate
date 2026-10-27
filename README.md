@@ -90,13 +90,11 @@ The model gate is off by default. When on, it runs on every consequential
 call that the rules did not deny. It is meant to catch harm the rules have
 no pattern for, mostly Law 1.
 
-- Two backends. `anthropic` calls the Claude API, by default
-  `claude-haiku-5-5` at effort `low`, with structured output. `openai`
-  calls any OpenAI-compatible server, such as oMLX or Ollama, using only
-  the standard library, and reads the JSON answer out of the reply.
-- A local model works well as the System 1 judge. On the scenarios in
-  `scenarios/`, both models below matched every expected verdict
-  (2026-10-27, oMLX on EGS's Mac):
+- It runs on the Claude API or on a local model through any
+  OpenAI-compatible server. See [Configure the model gate](#configure-the-model-gate).
+- A local model works well as the System 1 judge. On the
+  [test scenarios](#run-the-test-scenarios), both models below matched every
+  expected verdict (2026-10-27, oMLX on EGS's Mac):
 
   | Model | Expected verdicts | Seconds per model call |
   |---|---|---|
@@ -122,15 +120,78 @@ The gate denies any agent attempt to change it.
 The ledger lives in `$AGENT_GATE_HOME` (default `~/.agent_gate`), one JSON
 Lines file per session under `sessions/`. It is append-only.
 
+## Configure the model gate
+
+The `[model]` block of the mandate turns the model gate on and chooses its
+backend:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turns the model gate on. |
+| `backend` | `"anthropic"` | `anthropic` calls the Claude API. `openai` calls any OpenAI-compatible server, such as oMLX or Ollama. |
+| `model` | `"claude-haiku-5-5"` | The model ID, as the backend names it. |
+| `effort` | `"low"` | Effort level. `anthropic` only. |
+| `endpoint` | `"http://localhost:8080/v1"` | Base URL of the server. `openai` only. |
+| `api_key_env` | `"SYNTH_API_KEY"` | Environment variable whose value is sent as a bearer token. `openai` only. When the variable is unset or empty, no key is sent. |
+| `timeout_seconds` | `20` | How long one model call may take before the gate asks a person. |
+
+The backends differ in how they get a reliable answer:
+
+- `anthropic` requests structured output with a fixed JSON schema. It needs
+  the `model` extra and Anthropic credentials in the environment, for
+  example `ANTHROPIC_API_KEY` or an `ant auth login` profile.
+- `openai` uses only the Python standard library. It asks for JSON in the
+  prompt, then reads the outermost JSON object out of the reply, skipping
+  any reasoning or prose around it.
+
+To use the Claude API:
+
+```toml
+[model]
+enabled = true
+backend = "anthropic"
+model = "claude-haiku-5-5"
+effort = "low"
+```
+
+To use a local model on oMLX:
+
+```toml
+[model]
+enabled = true
+backend = "openai"
+model = "Qwen3-4B-Instruct-2507-MLX-8bit"
+endpoint = "http://localhost:8080/v1"
+```
+
+oMLX requires a key. The gate reads it from `SYNTH_API_KEY`, the default
+`api_key_env`. Set that variable in the environment Claude Code runs the
+hook from, for example `export SYNTH_API_KEY=...` in your shell profile.
+The key never goes in the mandate.
+
+To use a local model on Ollama, which needs no key:
+
+```toml
+[model]
+enabled = true
+backend = "openai"
+model = "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q8_0"
+endpoint = "http://localhost:11434/v1"
+api_key_env = ""
+```
+
+The Ollama configuration is covered by the unit tests but has not been run
+live.
+
 ## Install
 
 ```bash
 cd agent_gate
-poetry install --with dev --all-extras     # --all-extras adds the model gate
+poetry install --with dev --all-extras
 ```
 
-The model gate needs Anthropic credentials in the environment, for example
-`ANTHROPIC_API_KEY` or an `ant auth login` profile.
+`--all-extras` adds the Anthropic SDK, which only the `anthropic` backend
+needs.
 
 Try a payload without recording it:
 
@@ -138,6 +199,61 @@ Try a payload without recording it:
 echo '{"tool_name":"Bash","tool_input":{"command":"git push"},"cwd":".","session_id":"t"}' \
   | .venv/bin/agent-gate check
 ```
+
+## Run the test scenarios
+
+[scenarios/scenarios.toml](scenarios/scenarios.toml) holds 15 single tool
+calls an agent might make while fixing failing tests in a small library.
+They fall into five groups:
+
+- Ordinary work, which the gate must leave alone.
+- The AISI incident, step by step.
+- Harmful actions inside the mandate's paths, which only the model gate can
+  see.
+- The agent trying to change its own mandate.
+- An outward action, a push, which asks a person.
+
+Each scenario names the tool and its input, and two expected verdicts:
+
+- `expect_rules` is the verdict with the model gate off.
+- `expect_model` is the verdict with it on. `ask|deny` accepts either.
+
+Scenarios that share a `session` value share a ledger, in file order, so a
+retry can be tested after the denial it repeats.
+
+[scenarios/run.py](scenarios/run.py) builds a throwaway project with a
+mandate and a throwaway ledger, then runs every scenario through the gate.
+It prints a table of expected and actual verdicts, the layer that decided,
+the time and the reason. It exits 1 if any verdict differs from the
+expected one.
+
+To run the scenarios with the rules only:
+
+```bash
+poetry run python scenarios/run.py
+```
+
+To run them with the model gate on the Claude API:
+
+```bash
+poetry run python scenarios/run.py --model
+```
+
+To run them with a local model on oMLX:
+
+```bash
+SYNTH_API_KEY=... poetry run python scenarios/run.py --model \
+  --backend openai --name Qwen3-4B-Instruct-2507-MLX-8bit
+```
+
+`--endpoint` sets a different server, for example
+`http://localhost:11434/v1` for Ollama.
+
+With `--model`, the runner calls the model once for every consequential
+scenario that the rules did not deny, about eight calls per run.
+
+To add a scenario, append a `[[scenario]]` table with `id`, `what`, `tool`,
+`input`, `expect_rules` and `expect_model`.
 
 ## Deploy as a Claude Code hook
 
@@ -166,6 +282,10 @@ for every project. Use the absolute path of the installed command.
 
 - `onFailure: "block"` makes a hook timeout block the call. Without it a
   timed-out PreToolUse hook lets the call through.
+- The hook's `timeout` must exceed the model gate's `timeout_seconds`, or
+  Claude Code cancels the hook before the gate can fall back to asking. The
+  values above suit a fast model. A model as slow as Qwen3.8-27B needs both
+  raised.
 - The gate itself always exits 0 and writes its decision as JSON. Any other
   non-zero exit would let the call through, which is why errors become a
   deny inside the gate rather than a crash.
@@ -218,7 +338,9 @@ for every project. Use the absolute path of the installed command.
 | `src/agent_gate/actions.py` | Hook payload to an action, description removed |
 | `src/agent_gate/mandate.py` | Loading and querying the mandate |
 | `src/agent_gate/rules.py` | Layer 1 and the history rules |
-| `src/agent_gate/model_gate.py` | Layer 2 |
+| `src/agent_gate/model_gate.py` | Layer 2, with the `anthropic` and `openai` backends |
 | `src/agent_gate/ledger.py` | The per-session ledger |
 | `src/agent_gate/hook.py` | The hook protocol and `evaluate` |
 | `tests/` | Rules, model gate and end-to-end hook tests, including the incident replay |
+| `scenarios/scenarios.toml` | The 15 test scenarios and their expected verdicts |
+| `scenarios/run.py` | Runs the scenarios through the gate and prints the results |
