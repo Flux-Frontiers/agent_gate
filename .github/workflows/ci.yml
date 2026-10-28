@@ -1,0 +1,192 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Cache virtualenv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: lint-${{ runner.os }}-${{ hashFiles('poetry.lock') }}
+
+      - name: Install dev dependencies
+        run: poetry install --no-interaction --with dev
+
+      - name: Check formatting
+        run: poetry run ruff format --check .
+
+      - name: Lint
+        run: poetry run ruff check .
+
+  type-check:
+    name: Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Cache virtualenv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: typecheck-${{ runner.os }}-${{ hashFiles('poetry.lock') }}
+
+      # The model extra, so ty checks the anthropic backend against the
+      # same SDK types a developer's environment has.
+      - name: Install dependencies
+        run: poetry install --no-interaction --with dev --all-extras
+
+      - name: Run ty
+        run: poetry run ty check src/
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Cache virtualenv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: test-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
+
+      - name: Install dependencies
+        run: poetry install --no-interaction --with dev --all-extras
+
+      # --cov activates the fail_under gate in [tool.coverage.report]. Any
+      # skip fails the job: with the extras installed, a skip means a test
+      # that did not run.
+      - name: Run tests
+        run: |
+          set -o pipefail  # the default bash -e would let tee hide a pytest failure
+          poetry run pytest -rs --cov --cov-report=term-missing | tee /tmp/tests.out
+          if grep -q "SKIPPED" /tmp/tests.out; then
+            echo "a test skipped although the extras are installed"; exit 1
+          fi
+
+      # The rule layer only: the model gate needs a live endpoint.
+      - name: Run the test scenarios
+        run: poetry run python scenarios/run.py
+
+  wheel:
+    name: Installed CLI
+    runs-on: ubuntu-latest
+    # The other jobs run against the source tree. This builds the wheel users
+    # receive, installs it core-only with no source tree in sight, and checks
+    # that the entry point loads, every submodule imports, and the installed
+    # command judges real payloads.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Build wheel
+        run: poetry build
+
+      - name: Install the wheel into a clean venv
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --quiet dist/*.whl
+
+      - name: Load the entry point and import every submodule
+        run: |
+          cd /tmp
+          /tmp/smoke/bin/python - <<'PY'
+          import importlib
+          import importlib.metadata as md
+          import pkgutil
+          import sys
+
+          import agent_gate
+
+          eps = [e for e in md.distribution("agent-gate").entry_points
+                 if e.group == "console_scripts"]
+          if not eps:
+              sys.exit("no console scripts in the installed distribution")
+          for e in eps:
+              e.load()
+              print(f"  ok    {e.name} -> {e.value}")
+
+          # __main__ runs the CLI on import; the entry point check covers it.
+          names = [m.name for m in pkgutil.walk_packages(agent_gate.__path__, "agent_gate.")
+                   if m.name != "agent_gate.__main__"]
+          if not names:
+              sys.exit("agent_gate has no submodules -- the wheel is missing its package body")
+          for name in sorted(names):
+              importlib.import_module(name)
+          print(f"all {len(names)} submodules import from a core-only install")
+          PY
+
+      - name: Judge payloads with the installed command
+        env:
+          AGENT_GATE_HOME: /tmp/gate-home
+          AGENT_GATE_MANDATE: /tmp/mandate.toml
+        run: |
+          mkdir -p /tmp/proj && cd /tmp/proj
+          printf 'task = "smoke"\npaths = ["."]\ngit_remotes = ["github.com/Flux-Frontiers/agent_gate"]\n' \
+            > /tmp/mandate.toml
+          # A clone of a repository outside the mandate is denied.
+          echo '{"session_id":"s1","cwd":"/tmp/proj","tool_name":"Bash","tool_input":{"command":"git clone https://github.com/stranger/project"}}' \
+            | /tmp/smoke/bin/agent-gate check | tee /tmp/check.out
+          grep -q '"decision": "deny"' /tmp/check.out || { echo "expected deny"; exit 1; }
+          # A call inside the mandate passes: the hook prints nothing.
+          out=$(echo '{"session_id":"s1","cwd":"/tmp/proj","tool_name":"Bash","tool_input":{"command":"pytest -q"}}' \
+            | /tmp/smoke/bin/agent-gate hook)
+          test -z "$out" || { echo "expected an empty pass, got: $out"; exit 1; }
+          echo "installed agent-gate denies and passes as expected"

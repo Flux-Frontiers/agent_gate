@@ -132,12 +132,16 @@ def _judge_anthropic(config: ModelConfig, request: str, client: Any) -> Verdict:
         return _ask("The model gate is enabled but the anthropic package is not installed.")
     try:
         if client is None:
-            client = anthropic.Anthropic(timeout=config.timeout_seconds, max_retries=1)
+            # The guard above rules out None; ty does not carry it into the try.
+            client = anthropic.Anthropic(  # ty: ignore[unresolved-attribute]
+                timeout=config.timeout_seconds, max_retries=1
+            )
         response = client.messages.create(
             model=config.model,
             max_tokens=4096,
             system=SYSTEM_PROMPT,
-            output_config={
+            # effort is a str from the mandate; the API rejects a bad value.
+            output_config={  # ty: ignore[invalid-argument-type]
                 "effort": config.effort,
                 "format": {"type": "json_schema", "schema": SCHEMA},
             },

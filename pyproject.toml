@@ -35,10 +35,19 @@ Repository = "https://github.com/Flux-Frontiers/agent_gate"
 [tool.poetry]
 packages = [{ include = "agent_gate", from = "src" }]
 
+[tool.poetry.group.dev]
+optional = true
+
 [tool.poetry.group.dev.dependencies]
+detect-secrets = ">=1.5.0"
+pre-commit = ">=4.5.1"
+# >=9.0.3 is a security floor, not a preference: GHSA-6w46-j5rx-g56g.
 pytest = ">=9.0.3"
-ruff = ">=0.15"
-mypy = ">=1.10.0"
+pytest-cov = ">=5.0.0"
+# Capped below 0.16 to match the rest of the fleet and the rev pinned in
+# .pre-commit-config.yaml.
+ruff = ">=0.15,<0.16"
+ty = ">=0.0.44"
 
 [build-system]
 requires = ["poetry-core>=2.0.0"]
@@ -53,10 +62,21 @@ extend-exclude = ["*.md"]
 select = ["E", "F", "W", "I", "UP", "B023", "BLE001", "PLC0415"]
 ignore = ["E501"]
 
-[tool.mypy]
-python_version = "3.12"
-strict = false
-ignore_missing_imports = true
+[tool.ty.environment]
+python-version = "3.12"
+root = ["src"]
+
+[tool.ty.rules]
+# Be lenient about third-party stubs (the anthropic extra may be absent).
+unresolved-import = "ignore"
+
+[tool.coverage.run]
+source = ["agent_gate"]
+
+[tool.coverage.report]
+# A floor against regression, not a target. Checked by `pytest --cov` in CI
+# and in the pre-commit pytest hook; raise it as coverage grows.
+fail_under = 85
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,6 +1,7 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
+[![CI](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml)
 [![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
 
 # agent-gate
@@ -198,6 +199,14 @@ poetry install --with dev --all-extras
 
 `--all-extras` adds the Anthropic SDK, which only the `anthropic` backend
 needs.
+
+To contribute, install the pre-commit hooks. They run ruff, ty,
+detect-secrets and the tests with the coverage floor, the same checks CI
+runs:
+
+```bash
+.venv/bin/pre-commit install
+```
 
 Try a payload without recording it:
 
