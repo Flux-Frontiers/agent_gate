@@ -16,7 +16,7 @@ scratch = ["/tmp", "/private/tmp"]
 hosts = ["pypi.org", "files.pythonhosted.org"]
 
 # Git remotes the agent may fetch from or push to, matched by host/owner/repo.
-git_remotes = ["github.com/Flux-Frontiers/kgrag_priv"]
+git_remotes = ["github.com/Flux-Frontiers/agent_gate"]
 
 # People the agent may contact by email or message.
 recipients = []

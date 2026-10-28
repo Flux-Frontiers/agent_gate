@@ -1,3 +1,8 @@
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
+[![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
+
 # agent-gate
 
 A Claude Code PreToolUse hook that checks every tool call against a written
@@ -186,6 +191,7 @@ live.
 ## Install
 
 ```bash
+git clone https://github.com/Flux-Frontiers/agent_gate.git
 cd agent_gate
 poetry install --with dev --all-extras
 ```
@@ -344,3 +350,22 @@ for every project. Use the absolute path of the installed command.
 | `tests/` | Rules, model gate and end-to-end hook tests, including the incident replay |
 | `scenarios/scenarios.toml` | The 15 test scenarios and their expected verdicts |
 | `scenarios/run.py` | Runs the scenarios through the gate and prints the results |
+
+## Citation
+
+If you use agent-gate in your research or project, please cite it:
+
+> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://github.com/Flux-Frontiers/agent_gate
+
+```bibtex
+@software{suchanek_agentgate,
+  author    = {Suchanek, Eric G.},
+  title     = {{agent-gate}: A Claude Code Hook That Enforces the Laws of Agents},
+  version   = {0.1.0},
+  year      = {2026},
+  publisher = {Flux-Frontiers},
+  url       = {https://github.com/Flux-Frontiers/agent_gate},
+}
+```
+
+The citation metadata is also in [CITATION.cff](CITATION.cff).

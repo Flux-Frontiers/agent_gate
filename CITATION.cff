@@ -1,0 +1,28 @@
+cff-version: "1.2.0"
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "agent-gate: A Claude Code Hook That Enforces the Laws of Agents"
+abstract: >
+  agent-gate is a Claude Code PreToolUse hook that checks every tool call
+  against a written mandate and the Laws of Agents before the call runs.
+  Deterministic rules judge targets, outward actions and retries; an
+  optional model gate, on the Claude API or a local OpenAI-compatible
+  server, judges harm the rules cannot see. The gate answers deny, ask or
+  nothing, never allow, so it can only make Claude Code's permission flow
+  stricter. A per-session ledger records every verdict.
+authors:
+  - family-names: Suchanek
+    given-names: "Eric G., PhD"
+    orcid: "https://orcid.org/0009-0009-0891-1507"
+    email: suchanek@flux-frontiers.com
+    affiliation: "Flux-Frontiers"
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/Flux-Frontiers/agent_gate"
+url: "https://github.com/Flux-Frontiers/agent_gate"
+keywords:
+  - ai-agents
+  - ai-safety
+  - claude-code
+  - hooks
+  - guardrails

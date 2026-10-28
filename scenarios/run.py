@@ -1,6 +1,6 @@
 """Run the scenarios in scenarios.toml through agent-gate and print a table.
 
-Usage, from agent_gate/:
+Usage, from the repository root:
 
     poetry run python scenarios/run.py            # rules only
     poetry run python scenarios/run.py --model    # rules plus the Claude API model gate

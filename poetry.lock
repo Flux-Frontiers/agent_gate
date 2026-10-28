@@ -992,4 +992,4 @@ model = ["anthropic"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "28182714faf9df385631ef395c7b8bcf2662fa90d0ea93b2b805e4400109d9bd"
+content-hash = "1137178c8f8e9d6877cba194617930c586271c24cc4a1764d4ac9442e0a0670f"
