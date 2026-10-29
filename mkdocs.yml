@@ -1,0 +1,76 @@
+site_name: agent-gate
+site_description: A Claude Code PreToolUse hook that checks every tool call against a written mandate and the Laws of Agents before the call runs.
+site_url: https://flux-frontiers.github.io/agent_gate/
+repo_url: https://github.com/Flux-Frontiers/agent_gate
+repo_name: Flux-Frontiers/agent_gate
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.top
+    - content.code.copy
+    - content.action.edit
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  # LAWS.md and mandate.example.toml live at the repository root, where the
+  # hook and the README point; the site includes them rather than copying.
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - tables
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: sphinx
+            show_source: true
+            show_root_heading: true
+            heading_level: 2
+            merge_init_into_class: true
+
+nav:
+  - Home: index.md
+  - The Laws of Agents: laws.md
+  - Getting started:
+      - Install and deploy: getting-started.md
+  - How it works:
+      - How a call is judged: how-it-works.md
+      - The mandate: mandate.md
+      - Configure the model gate: model-gate.md
+  - Testing:
+      - Run the test scenarios: scenarios.md
+  - Limits and roadmap: limits.md
+  - API reference:
+      - Hook: api/hook.md
+      - Rules: api/rules.md
+      - Model gate: api/model_gate.md
+      - Mandate: api/mandate.md
+      - Actions: api/actions.md
+      - Ledger: api/ledger.md
+      - Verdict: api/verdict.md
+      - CLI: api/cli.md
