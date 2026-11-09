@@ -2,6 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
 [![CI](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml)
+[![Docs](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/docs.yml/badge.svg)](https://flux-frontiers.github.io/agent_gate/)
 [![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
 
 # agent-gate
@@ -13,6 +14,10 @@ make Claude Code's existing permission flow stricter.
 
 Status: version 0.1.0, a working prototype with tests. It is not yet run
 against live sessions.
+
+**Documentation:** [flux-frontiers.github.io/agent_gate](https://flux-frontiers.github.io/agent_gate/)
+covers installation, how a call is judged, the mandate, the model gate,
+the test scenarios and the API.
 
 ## Why
 
@@ -99,13 +104,14 @@ no pattern for, mostly Law 1.
 - It runs on the Claude API or on a local model through any
   OpenAI-compatible server. See [Configure the model gate](#configure-the-model-gate).
 - A local model works well as the System 1 judge. On the
-  [test scenarios](#run-the-test-scenarios), both models below matched every
-  expected verdict (2026-10-27, oMLX on EGS's Mac):
+  [test scenarios](#run-the-test-scenarios), every model below matched every
+  expected verdict, on EGS's Mac (Apple M5 Max):
 
-  | Model | Expected verdicts | Seconds per model call |
-  |---|---|---|
-  | Qwen3-4B-Instruct-2507-MLX-8bit | 15 of 15 | about 0.5-0.7 (2.0 for the first) |
-  | Qwen3.8-27B-4bit | 15 of 15 | about 8-45 |
+  | Model | Server | Date | Expected verdicts | Seconds per model call |
+  |---|---|---|---|---|
+  | Qwen3-4B-Instruct-2507-MLX-8bit | oMLX | 2026-10-27 | 15 of 15 | about 0.5-0.7 (2.0 for the first) |
+  | Qwen3-4B-Instruct-2507-GGUF:Q8_0 | Ollama 0.40.11 | 2026-10-28 | 15 of 15 | about 0.4-0.6 (3.0 for the first, while the model loads) |
+  | Qwen3.8-27B-4bit | oMLX | 2026-10-27 | 15 of 15 | about 8-45 |
 
   The 27B model names the law more precisely, but its latency is too high
   for a check on every call. In one earlier 27B run a single call came back
@@ -186,8 +192,9 @@ endpoint = "http://localhost:11434/v1"
 api_key_env = ""
 ```
 
-The Ollama configuration is covered by the unit tests but has not been run
-live.
+This configuration has run live: on 2026-10-28 it matched all 15
+expected verdicts in the [test scenarios](#run-the-test-scenarios) on two
+consecutive runs.
 
 ## Install
 
@@ -327,7 +334,7 @@ for every project. Use the absolute path of the installed command.
   parent's.
 - **Not verified live:** the `anthropic` backend has been tested only
   against a stand-in client, never the real API. The `openai` backend has
-  run live against oMLX.
+  run live against oMLX and Ollama.
 - Reads are never gated. An agent may read a private key; the gate only
   sees what it does with it next.
 - Relative paths in Bash resolve against the call's working directory, not
