@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/agent_gate_banner.png" alt="agent-gate" width="720"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/agent_gate_banner.png">
+    <img src="assets/agent_gate_banner_paper.png" alt="agent-gate" width="720"/>
+  </picture>
 </p>
 
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
