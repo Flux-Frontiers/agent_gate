@@ -1,12 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/agent_gate_banner.png">
-    <img src="assets/agent_gate_banner_paper.png" alt="agent-gate" width="720"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Flux-Frontiers/agent_gate/main/assets/agent_gate_banner.png">
+    <img src="https://raw.githubusercontent.com/Flux-Frontiers/agent_gate/main/assets/agent_gate_banner_paper.png" alt="agent-gate" width="720"/>
   </picture>
 </p>
 
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
+[![PyPI](https://img.shields.io/pypi/v/agent-gate-hook.svg)](https://pypi.org/project/agent-gate-hook/)
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
 [![CI](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml)
 [![Docs](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/docs.yml/badge.svg)](https://flux-frontiers.github.io/agent_gate/)
@@ -217,6 +218,18 @@ expected verdicts in the [test scenarios](#run-the-test-scenarios) on two
 consecutive runs.
 
 ## Install
+
+From PyPI, where the package is named `agent-gate-hook` (the command is
+still `agent-gate`):
+
+```bash
+pipx install 'agent-gate-hook[model]'
+```
+
+The `model` extra adds the Anthropic SDK, which only the `anthropic`
+backend needs; leave it off to use the rules alone or a local model.
+
+From a clone, for development:
 
 ```bash
 git clone https://github.com/Flux-Frontiers/agent_gate.git

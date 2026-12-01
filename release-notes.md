@@ -42,11 +42,12 @@ blocks them.
 
 ## Installing
 
-agent-gate is not on PyPI. Clone the repository, run
-`poetry install --all-extras` (the extra adds the Anthropic SDK, which only
-the Claude API backend needs), write a mandate, and add the hook to
-`.claude/settings.json` with the absolute path of
-`.venv/bin/agent-gate`. The README's "Deploy as a Claude Code hook"
+On PyPI the package is `agent-gate-hook`, since `agent-gate` is too close
+to existing names there; the command is still `agent-gate`.
+`pipx install 'agent-gate-hook[model]'` installs it with the Anthropic SDK,
+which only the Claude API backend needs. Then write a mandate and add the
+hook to `.claude/settings.json` with the absolute path that
+`command -v agent-gate` prints. The README's "Deploy as a Claude Code hook"
 section has the settings block.
 
 ---

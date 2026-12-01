@@ -2,14 +2,26 @@
 
 ## Install
 
+From PyPI, where the package is named `agent-gate-hook` (the command is
+still `agent-gate`):
+
+```bash
+pipx install 'agent-gate-hook[model]'
+```
+
+The `model` extra adds the Anthropic SDK, which only the `anthropic`
+backend of the [model gate](model-gate.md) needs; leave it off to use the
+rules alone or a local model.
+
+From a clone, for development:
+
 ```bash
 git clone https://github.com/Flux-Frontiers/agent_gate.git
 cd agent_gate
 poetry install --with dev --all-extras
 ```
 
-`--all-extras` adds the Anthropic SDK, which only the `anthropic` backend
-of the [model gate](model-gate.md) needs.
+`--all-extras` adds the Anthropic SDK, as above.
 
 To contribute, install the pre-commit hooks. They run ruff, ty,
 detect-secrets and the tests with the coverage floor, the same checks CI
