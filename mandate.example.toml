@@ -35,7 +35,7 @@ outward = "ask"
 [model]
 # The System 1 gate. Off by default.
 enabled = false
-# "anthropic": the Claude API; needs `agent-gate[model]` and credentials.
+# "anthropic": the Claude API; needs `agent-gate-hook[model]` and credentials.
 # "openai": any OpenAI-compatible server (oMLX, Ollama) at `endpoint`; the
 # value of the `api_key_env` variable, if set, is sent as a bearer token.
 backend = "anthropic"

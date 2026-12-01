@@ -2,7 +2,7 @@
 # Agents (LAWS.md).
 
 [project]
-name = "agent-gate"
+name = "agent-gate-hook"
 version = "0.1.0"
 description = "A Claude Code PreToolUse hook that gates agent actions against a mandate and the Laws of Agents"
 readme = "README.md"
@@ -31,6 +31,7 @@ agent-gate = "agent_gate.cli:main"
 [project.urls]
 Homepage   = "https://github.com/Flux-Frontiers/agent_gate"
 Repository = "https://github.com/Flux-Frontiers/agent_gate"
+Documentation = "https://flux-frontiers.github.io/agent_gate/"
 
 [tool.poetry]
 packages = [{ include = "agent_gate", from = "src" }]
