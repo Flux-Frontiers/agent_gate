@@ -9,6 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
 [![PyPI](https://img.shields.io/pypi/v/agent-gate-hook.svg)](https://pypi.org/project/agent-gate-hook/)
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24731110-blue.svg)](https://doi.org/10.5281/zenodo.24731110)
 [![CI](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml)
 [![Docs](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/docs.yml/badge.svg)](https://flux-frontiers.github.io/agent_gate/)
 [![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
@@ -486,7 +487,7 @@ for every project. Use the absolute path of the installed command.
 
 If you use agent-gate in your research or project, please cite it:
 
-> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://github.com/Flux-Frontiers/agent_gate
+> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
 
 ```bibtex
 @software{suchanek_agentgate,
@@ -496,6 +497,7 @@ If you use agent-gate in your research or project, please cite it:
   year      = {2026},
   publisher = {Flux-Frontiers},
   url       = {https://github.com/Flux-Frontiers/agent_gate},
+  doi       = {10.5281/zenodo.24731110},
 }
 ```
 

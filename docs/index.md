@@ -42,7 +42,7 @@ Two lessons shape this gate:
 
 If you use agent-gate in your research or project, please cite it:
 
-> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://github.com/Flux-Frontiers/agent_gate
+> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
 
 ```bibtex
 @software{suchanek_agentgate,
@@ -52,6 +52,7 @@ If you use agent-gate in your research or project, please cite it:
   year      = {2026},
   publisher = {Flux-Frontiers},
   url       = {https://github.com/Flux-Frontiers/agent_gate},
+  doi       = {10.5281/zenodo.24731110},
 }
 ```
 

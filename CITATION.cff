@@ -18,6 +18,7 @@ authors:
     affiliation: "Flux-Frontiers"
 version: "0.1.0"
 date-released: "2026-12-01"
+doi: "10.5281/zenodo.24731110"
 license: MIT
 repository-code: "https://github.com/Flux-Frontiers/agent_gate"
 url: "https://github.com/Flux-Frontiers/agent_gate"
