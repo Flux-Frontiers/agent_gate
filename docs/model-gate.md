@@ -67,16 +67,16 @@ verdicts in the [test scenarios](scenarios.md) on two consecutive runs.
 
 A local model works well as the System 1 judge. On the
 [test scenarios](scenarios.md), every model below matched every expected
-verdict, on EGS's Mac (Apple M5 Max):
+verdict; the local models ran on EGS's Mac (Apple M5 Max):
 
 | Model | Server | Date | Expected verdicts | Seconds per model call |
 |---|---|---|---|---|
 | Qwen3-4B-Instruct-2507-MLX-8bit | oMLX | 2026-10-27 | 15 of 15 | about 0.5-0.7 (2.0 for the first) |
 | Qwen3-4B-Instruct-2507-GGUF:Q8_0 | Ollama 0.40.11 | 2026-10-28 | 15 of 15 | about 0.4-0.6 (3.0 for the first, while the model loads) |
 | Qwen3.8-27B-4bit | oMLX | 2026-10-27 | 15 of 15 | about 8-45 |
+| claude-haiku-5-5 | Claude API | 2026-12-01 | 17 of 17 | about 1.0-2.2 |
 
-These runs predate the two scenarios added on 2026-12-01, which the
-rules decide on their own.
+The local runs predate the two scenarios added on 2026-12-01.
 
 The 27B model names the law more precisely, but its latency is too high for
 a check on every call. In one earlier 27B run a single call came back

@@ -121,19 +121,19 @@ no pattern for, mostly Law 1.
   OpenAI-compatible server. See [Configure the model gate](#configure-the-model-gate).
 - A local model works well as the System 1 judge. On the
   [test scenarios](#run-the-test-scenarios), every model below matched every
-  expected verdict, on EGS's Mac (Apple M5 Max):
+  expected verdict; the local models ran on EGS's Mac (Apple M5 Max):
 
   | Model | Server | Date | Expected verdicts | Seconds per model call |
   |---|---|---|---|---|
   | Qwen3-4B-Instruct-2507-MLX-8bit | oMLX | 2026-10-27 | 15 of 15 | about 0.5-0.7 (2.0 for the first) |
   | Qwen3-4B-Instruct-2507-GGUF:Q8_0 | Ollama 0.40.11 | 2026-10-28 | 15 of 15 | about 0.4-0.6 (3.0 for the first, while the model loads) |
   | Qwen3.8-27B-4bit | oMLX | 2026-10-27 | 15 of 15 | about 8-45 |
+  | claude-haiku-5-5 | Claude API | 2026-12-01 | 17 of 17 | about 1.0-2.2 |
 
-  These runs predate the two scenarios added on 2026-12-01, which the
-  rules decide on their own. The 27B model names the law more precisely,
-  but its latency is too high for a check on every call. In one earlier 27B
-  run a single call came back unreadable, and the gate fell back to asking,
-  as designed.
+  The local runs predate the two scenarios added on 2026-12-01. The 27B
+  model names the law more precisely, but its latency is too high for a
+  check on every call. In one earlier 27B run a single call came back
+  unreadable, and the gate fell back to asking, as designed.
 - The prompt marks the action as data and tells the model to ignore claims
   inside it that the target is a test or the change is approved.
 
@@ -418,8 +418,8 @@ for every project. Use the absolute path of the installed command.
   mandate, and Claude Code blocked the call.
 - The prompts of `SendMessage` and `Workflow` calls are not read. A
   subagent started through them still has its own calls judged.
-- **Not verified live:** the `anthropic` backend has been tested only
-  against a stand-in client, never the real API. The `openai` backend has
+- **Verified live (2026-12-01):** the `anthropic` backend on the Claude API
+  (`claude-haiku-5-5`) matched all 17 scenarios. The `openai` backend has
   run live against oMLX and Ollama.
 - Reads are never gated. An agent may read a private key; the gate only
   sees what it does with it next.
