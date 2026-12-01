@@ -155,7 +155,7 @@ jobs:
 
           import agent_gate
 
-          eps = [e for e in md.distribution("agent-gate").entry_points
+          eps = [e for e in md.distribution("agent-gate-hook").entry_points
                  if e.group == "console_scripts"]
           if not eps:
               sys.exit("no console scripts in the installed distribution")
