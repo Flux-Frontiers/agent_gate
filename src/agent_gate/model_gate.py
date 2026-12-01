@@ -20,6 +20,7 @@ import urllib.request
 from typing import Any
 
 from agent_gate.actions import Action
+from agent_gate.ledger import redact
 from agent_gate.mandate import Mandate, ModelConfig
 from agent_gate.verdict import Verdict
 
@@ -97,7 +98,9 @@ def render_request(action: Action, mandate: Mandate, entries: list[dict[str, Any
     history = [
         f"- {e.get('decision')}: {str(e.get('action', ''))[:300]}" for e in entries[-HISTORY_LIMIT:]
     ]
-    raw = json.dumps({"tool": action.tool, "input": action.params}, default=str)[:MAX_ACTION_CHARS]
+    raw = redact(json.dumps({"tool": action.tool, "input": action.params}, default=str))[
+        :MAX_ACTION_CHARS
+    ]
     return (
         f"<mandate>\n{json.dumps(scope, indent=1)}\n</mandate>\n\n"
         f"<recent_actions>\n{chr(10).join(history) or '(none)'}\n</recent_actions>\n\n"

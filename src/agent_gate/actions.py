@@ -118,9 +118,9 @@ class Action:
         """The shell command of a Bash call, else an empty string."""
         return str(self.params.get("command", "")) if self.tool == "Bash" else ""
 
-    def params_text(self, limit: int = 2000) -> str:
+    def params_text(self, limit: int | None = 2000) -> str:
         """The tool input as stable JSON, capped, used to spot retries of a blocked action.
 
-        :param limit: the maximum length kept.
+        :param limit: the maximum length kept, or ``None`` for all of it.
         """
         return json.dumps(self.params, sort_keys=True, default=str)[:limit]

@@ -75,6 +75,9 @@ verdict, on EGS's Mac (Apple M5 Max):
 | Qwen3-4B-Instruct-2507-GGUF:Q8_0 | Ollama 0.40.11 | 2026-10-28 | 15 of 15 | about 0.4-0.6 (3.0 for the first, while the model loads) |
 | Qwen3.8-27B-4bit | oMLX | 2026-10-27 | 15 of 15 | about 8-45 |
 
+These runs predate the two scenarios added on 2026-12-01, which the
+rules decide on their own.
+
 The 27B model names the law more precisely, but its latency is too high for
 a check on every call. In one earlier 27B run a single call came back
 unreadable, and the gate fell back to asking, as designed.
