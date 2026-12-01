@@ -42,8 +42,8 @@ Out of scope for 0.1.0:
   mandate, and Claude Code blocked the call.
 - The prompts of `SendMessage` and `Workflow` calls are not read. A
   subagent started through them still has its own calls judged.
-- **Not verified live:** the `anthropic` backend has been tested only
-  against a stand-in client, never the real API. The `openai` backend has
+- **Verified live (2026-12-01):** the `anthropic` backend on the Claude API
+  (`claude-haiku-5-5`) matched all 17 scenarios. The `openai` backend has
   run live against oMLX and Ollama.
 - Reads are never gated. An agent may read a private key; the gate only
   sees what it does with it next.
