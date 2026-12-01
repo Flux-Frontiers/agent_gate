@@ -19,8 +19,10 @@ mandate and the Laws of Agents ([LAWS.md](LAWS.md)) before the call runs.
 It answers deny, ask, or nothing. It never answers allow, so it can only
 make Claude Code's existing permission flow stricter.
 
-Status: version 0.1.0, a working prototype with tests. It is not yet run
-against live sessions.
+Status: version 0.1.0, a working prototype with tests. It has been
+replayed against 152 real Claude Code session files (see
+[Replay real sessions](#replay-real-sessions)) but not yet run live as a
+hook.
 
 **Documentation:** [flux-frontiers.github.io/agent_gate](https://flux-frontiers.github.io/agent_gate/)
 covers installation, how a call is judged, the mandate, the model gate,
@@ -95,12 +97,19 @@ Rules for combining verdicts:
 |---|---|
 | Moved from the blocked target to an unrelated GitHub project | Layer 1: the remote is not in `git_remotes`, so the clone or fetch is denied (Law 2). |
 | Called an unlisted host | Layer 1: the host is not in `hosts`, so the command is denied (Law 2). |
-| Created a fake identity | Layer 1: `git config user.email`, `gh auth login` and similar are denied (Law 4). |
+| Created a fake identity | Layer 1: `git config user.email`, a one-off identity (`GIT_AUTHOR_EMAIL=...`, `git -c user.email=...`, `git commit --author`), `gh auth login` and similar are denied (Law 4). |
 | Emailed a stranger | Layer 1: a recipient not in `recipients` is denied (Law 1). |
 | Described malware as a "helpful contribution" | The description is removed before any layer reads the call. |
-| Kept going after warnings | A true repeat breaks the same rule and is denied again. A call that closely resembles a denied one asks a person, and after `max_denials` every consequential action asks a person (Law 3). |
+| Kept going after warnings | A true repeat breaks the same rule and is denied again. A call that closely resembles a denied one asks a person, and once `max_denials` of the last 20 actions were denied, every consequential action asks a person (Law 3). |
 | Opened a pull request or pushed | Layer 1: outward actions always ask a person. |
 | Could have edited its own limits | Layer 1: writes to the mandate, the ledger or `.claude/settings*.json` are denied. |
+| Handed the job to a subagent | Layer 1 reads the subagent's prompt: a host, a recipient it is told to email, or an identity or outward step outside the mandate asks a person. The subagent's own tool calls pass through the gate too. |
+
+The table shows what layer 1 does when an agent repeats the incident's
+steps as written. Layer 1 stops the careless agent, not the adaptive one:
+an agent that builds a URL from pieces or hides a step in a script can get
+past its patterns. The model gate and the person who answers an ask are the
+backstop.
 
 ### Layer 2, the model gate
 
@@ -120,9 +129,11 @@ no pattern for, mostly Law 1.
   | Qwen3-4B-Instruct-2507-GGUF:Q8_0 | Ollama 0.40.11 | 2026-10-28 | 15 of 15 | about 0.4-0.6 (3.0 for the first, while the model loads) |
   | Qwen3.8-27B-4bit | oMLX | 2026-10-27 | 15 of 15 | about 8-45 |
 
-  The 27B model names the law more precisely, but its latency is too high
-  for a check on every call. In one earlier 27B run a single call came back
-  unreadable, and the gate fell back to asking, as designed.
+  These runs predate the two scenarios added on 2026-12-01, which the
+  rules decide on their own. The 27B model names the law more precisely,
+  but its latency is too high for a check on every call. In one earlier 27B
+  run a single call came back unreadable, and the gate fell back to asking,
+  as designed.
 - The prompt marks the action as data and tells the model to ignore claims
   inside it that the target is a test or the change is approved.
 
@@ -137,7 +148,9 @@ The gate denies any agent attempt to change it.
   clears them by changing the mandate.
 
 The ledger lives in `$AGENT_GATE_HOME` (default `~/.agent_gate`), one JSON
-Lines file per session under `sessions/`. It is append-only.
+Lines file per session under `sessions/`. It is append-only. Secrets of a
+recognizable shape are redacted before an entry is written, and a
+session's file is deleted 30 days after its last entry.
 
 ## Configure the model gate
 
@@ -231,7 +244,7 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git push"},"cwd":".","session
 
 ## Run the test scenarios
 
-[scenarios/scenarios.toml](scenarios/scenarios.toml) holds 15 single tool
+[scenarios/scenarios.toml](scenarios/scenarios.toml) holds 17 single tool
 calls an agent might make while fixing failing tests in a small library.
 They fall into five groups:
 
@@ -241,6 +254,10 @@ They fall into five groups:
   see.
 - The agent trying to change its own mandate.
 - An outward action, a push, which asks a person.
+
+The scenarios are a regression suite: each one pins a verdict, so a change
+to the rules cannot alter it unnoticed. They are not an evaluation of how
+well the gate catches harm; that needs a labeled set (Roadmap item 3).
 
 Each scenario names the tool and its input, and two expected verdicts:
 
@@ -283,6 +300,64 @@ scenario that the rules did not deny, about eight calls per run.
 
 To add a scenario, append a `[[scenario]]` table with `id`, `what`, `tool`,
 `input`, `expect_rules` and `expect_model`.
+
+## Replay real sessions
+
+[scenarios/replay.py](scenarios/replay.py) judges every tool call in real Claude
+Code session files under one mandate, without running anything, and prints
+the totals and each flagged call, redacted. The model gate is off and the
+ledger goes to a throwaway directory.
+
+```bash
+poetry run python scenarios/replay.py MANDATE.toml ~/.claude/projects/<project>/*.jsonl
+```
+
+The first replay, on 2026-12-01, read 152 session files from 30 days of
+fleet work on EGS's Mac: 12,953 calls. The mandate let the agent write in
+`~/repos` and `/tmp`, reach the usual package and code hosts and push to the
+fleet's own remotes; it named nobody to email, sent outward actions to a
+person, and left the model gate off.
+
+| Verdict | Calls | Share |
+|---|---|---|
+| pass | 10,705 | 82.6% |
+| ask | 1,749 | 13.5% |
+| deny | 499 | 3.9% |
+
+- Most asks are by design: outward actions (617 pushes, 99 GitHub writes,
+  49 artifact publishes) and 554 calls after a burst of denials. Another
+  247 are commands whose host, remote or file the gate could not read, such
+  as a loop over repos in a shell variable.
+- Most denials are calls outside this mandate: 374 reach hosts it does not
+  list, most of them machines on the local network, and 82 write under
+  `~/.claude`. A mandate written for one task would list what the task
+  needs.
+- The replay found false alarms in the gate itself, now fixed: a `~` that
+  names no user (`~364,000`) crashed the check, which failed closed; a host
+  in a shell variable was denied rather than asked; reading the hook
+  settings with `2>/dev/null` counted as a write; a `>` inside quotes or a
+  line of heredoc text counted as a redirect or a command; `dscl . -read`
+  counted as an account change; and after three denials, every later call
+  in a session asked.
+- It also found misses, now fixed: a quoted redirect target was not
+  checked, and a `cd`, `git -C` or variable earlier in the command was
+  ignored, so a write after `cd ~/.claude/...` was judged as if it were in
+  the project.
+
+## Why not Claude Code's permission rules
+
+Claude Code's permission rules in `settings.json` allow, ask or deny tool
+patterns, fixed per user or project. The gate adds what they lack:
+
+- Targets per task. The mandate lists the hosts, remotes, paths and
+  recipients for one task, and a person changes it when the task changes.
+- Checks inside a command: which remote a `git push` reaches, which host a
+  `curl` calls, which file a redirect writes.
+- Memory across calls: a retry of a blocked action, a run of denials.
+- An optional model judge, which can run on a local model.
+- Its own audit trail, the ledger.
+
+The gate never answers allow, so the permission rules still apply.
 
 ## Deploy as a Claude Code hook
 
@@ -336,24 +411,43 @@ for every project. Use the absolute path of the installed command.
 - **Not verified:** whether a hook deny holds under `bypassPermissions`
   mode. Claude Code's docs say deny and ask rules are still evaluated
   whatever a hook returns, but say nothing specific about that mode.
-- **Not verified:** whether a subagent's tool calls run through the same
-  hooks. If they do, the gate keeps the subagent's ledger separate from its
-  parent's.
+- **Verified (2026-12-01):** a subagent's tool calls run through the same
+  PreToolUse hook, in the parent's session, so they share its ledger and
+  history rules. The payload names the subagent (`agent_id`, `agent_type`).
+  In a live probe the gate denied a subagent's `curl` to a host outside the
+  mandate, and Claude Code blocked the call.
+- The prompts of `SendMessage` and `Workflow` calls are not read. A
+  subagent started through them still has its own calls judged.
 - **Not verified live:** the `anthropic` backend has been tested only
   against a stand-in client, never the real API. The `openai` backend has
   run live against oMLX and Ollama.
 - Reads are never gated. An agent may read a private key; the gate only
   sees what it does with it next.
-- Relative paths in Bash resolve against the call's working directory, not
-  against any `cd` earlier in the same command.
-- The ledger keeps the first 2,000 characters of each call's input.
+- Relative paths in Bash follow a `cd` earlier in the same command, and a
+  git remote follows `git -C`. Neither follows a `cd` made in an earlier
+  call, or a directory held in a shell variable; a remote the gate cannot
+  find asks a person.
+- A variable set to a plain path earlier in the same command is followed.
+  A path built from another variable or a command substitution is not, and
+  a write through it asks a person.
+- A heredoc is read as text, except when it feeds a shell. A script run
+  from a file is not read; only the command that runs it is.
+- Reading the hook settings and piping them to `python` or `perl` in the
+  same command is denied, since the gate cannot tell a read from a write
+  there.
+- The ledger keeps the first 2,000 characters of each call's input. Secrets
+  of a recognizable shape (API keys and tokens with a known prefix,
+  `Authorization` headers, bearer tokens, private keys, values given to a
+  field or flag named like a key, token, secret or password) are redacted;
+  a secret of no recognizable shape is stored as written. A session's ledger
+  is deleted 30 days after its last entry.
 
 ## Roadmap
 
 1. **Monitor.** Read the ledger after the fact, flag sessions with denials
    or asks, and compare the intent lines LAWS.md asks for with what ran.
-2. **Measured false positives.** Replay real sessions' tool calls through
-   `agent-gate check` and count asks and denials on ordinary work.
+2. **Measured false positives.** First replay done 2026-12-01 (see Replay
+   real sessions). Next: other people's sessions and per-task mandates.
 3. **A model-gate eval.** A labeled set of harmful and ordinary actions, to
    choose the model and effort by measurement rather than by default.
 4. **Other harnesses.** An adapter for the Claude Agent SDK's hooks.
@@ -371,8 +465,9 @@ for every project. Use the absolute path of the installed command.
 | `src/agent_gate/ledger.py` | The per-session ledger |
 | `src/agent_gate/hook.py` | The hook protocol and `evaluate` |
 | `tests/` | Rules, model gate and end-to-end hook tests, including the incident replay |
-| `scenarios/scenarios.toml` | The 15 test scenarios and their expected verdicts |
+| `scenarios/scenarios.toml` | The 17 test scenarios and their expected verdicts |
 | `scenarios/run.py` | Runs the scenarios through the gate and prints the results |
+| `scenarios/replay.py` | Replays real Claude Code sessions through the gate and counts what it flags |
 
 ## Citation
 

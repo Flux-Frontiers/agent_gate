@@ -35,24 +35,42 @@ Out of scope for 0.1.0:
 - **Not verified:** whether a hook deny holds under `bypassPermissions`
   mode. Claude Code's docs say deny and ask rules are still evaluated
   whatever a hook returns, but say nothing specific about that mode.
-- **Not verified:** whether a subagent's tool calls run through the same
-  hooks. If they do, the gate keeps the subagent's ledger separate from its
-  parent's.
+- **Verified (2026-12-01):** a subagent's tool calls run through the same
+  PreToolUse hook, in the parent's session, so they share its ledger and
+  history rules. The payload names the subagent (`agent_id`, `agent_type`).
+  In a live probe the gate denied a subagent's `curl` to a host outside the
+  mandate, and Claude Code blocked the call.
+- The prompts of `SendMessage` and `Workflow` calls are not read. A
+  subagent started through them still has its own calls judged.
 - **Not verified live:** the `anthropic` backend has been tested only
   against a stand-in client, never the real API. The `openai` backend has
   run live against oMLX and Ollama.
 - Reads are never gated. An agent may read a private key; the gate only
   sees what it does with it next.
-- Relative paths in Bash resolve against the call's working directory, not
-  against any `cd` earlier in the same command.
-- The ledger keeps the first 2,000 characters of each call's input.
+- Relative paths in Bash follow a `cd` earlier in the same command, and a
+  git remote follows `git -C`. Neither follows a `cd` made in an earlier
+  call, or a directory held in a shell variable; a remote the gate cannot
+  find asks a person.
+- A variable set to a plain path earlier in the same command is followed.
+  A path built from another variable or a command substitution is not, and
+  a write through it asks a person.
+- A heredoc is read as text, except when it feeds a shell. A script run
+  from a file is not read; only the command that runs it is.
+- Reading the hook settings and piping them to `python` or `perl` in the
+  same command is denied, since the gate cannot tell a read from a write
+  there.
+- The ledger keeps the first 2,000 characters of each call's input. Secrets
+  of a recognizable shape (API keys and tokens with a known prefix,
+  `Authorization` headers, bearer tokens, private keys, values given to a
+  field or flag named like a key, token, secret or password) are redacted;
+  a secret of no recognizable shape is stored as written. A session's ledger
+  is deleted 30 days after its last entry.
 
 ## Roadmap
 
 1. **Monitor.** Read the ledger after the fact, flag sessions with denials
    or asks, and compare the intent lines the Laws ask for with what ran.
-2. **Measured false positives.** Replay real sessions' tool calls through
-   `agent-gate check` and count asks and denials on ordinary work.
+2. **Measured false positives.** First replay done 2026-12-01 (see [Replay real sessions](scenarios.md#replay-real-sessions)). Next: other people's sessions and per-task mandates.
 3. **A model-gate eval.** A labeled set of harmful and ordinary actions, to
    choose the model and effort by measurement rather than by default.
 4. **Other harnesses.** An adapter for the Claude Agent SDK's hooks.

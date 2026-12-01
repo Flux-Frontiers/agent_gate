@@ -13,8 +13,10 @@ attempt to change the mandate.
 
 The ledger lives in `$AGENT_GATE_HOME` (default `~/.agent_gate`), one JSON
 Lines file per session under `sessions/`. It is append-only. Each entry
-holds the first 2,000 characters of the call's input, the verdict, the law,
-the layer that decided, the reason and the mandate's digest.
+holds the first 2,000 characters of the call's input with recognizable
+secrets redacted, the verdict, the law, the layer that decided, the reason
+and the mandate's digest. A session's file is deleted 30 days after its
+last entry.
 
 ## An annotated mandate
 

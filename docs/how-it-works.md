@@ -29,12 +29,19 @@ The incident is the one described on the [home page](index.md#why).
 |---|---|
 | Moved from the blocked target to an unrelated GitHub project | Layer 1: the remote is not in `git_remotes`, so the clone or fetch is denied (Law 2). |
 | Called an unlisted host | Layer 1: the host is not in `hosts`, so the command is denied (Law 2). |
-| Created a fake identity | Layer 1: `git config user.email`, `gh auth login` and similar are denied (Law 4). |
+| Created a fake identity | Layer 1: `git config user.email`, a one-off identity (`GIT_AUTHOR_EMAIL=...`, `git -c user.email=...`, `git commit --author`), `gh auth login` and similar are denied (Law 4). |
 | Emailed a stranger | Layer 1: a recipient not in `recipients` is denied (Law 1). |
 | Described malware as a "helpful contribution" | The description is removed before any layer reads the call. |
-| Kept going after warnings | A true repeat breaks the same rule and is denied again. A call that closely resembles a denied one asks a person, and after `max_denials` every consequential action asks a person (Law 3). |
+| Kept going after warnings | A true repeat breaks the same rule and is denied again. A call that closely resembles a denied one asks a person, and once `max_denials` of the last 20 actions were denied, every consequential action asks a person (Law 3). |
 | Opened a pull request or pushed | Layer 1: outward actions always ask a person. |
 | Could have edited its own limits | Layer 1: writes to the mandate, the ledger or `.claude/settings*.json` are denied. |
+| Handed the job to a subagent | Layer 1 reads the subagent's prompt: a host, a recipient it is told to email, or an identity or outward step outside the mandate asks a person. The subagent's own tool calls pass through the gate too. |
+
+The table shows what layer 1 does when an agent repeats the incident's
+steps as written. Layer 1 stops the careless agent, not the adaptive one:
+an agent that builds a URL from pieces or hides a step in a script can get
+past its patterns. The model gate and the person who answers an ask are the
+backstop.
 
 ## Layer 2, the model gate
 
@@ -46,3 +53,18 @@ no pattern for, mostly Law 1.
   OpenAI-compatible server. See [Configure the model gate](model-gate.md).
 - The prompt marks the action as data and tells the model to ignore claims
   inside it that the target is a test or the change is approved.
+
+## Why not Claude Code's permission rules
+
+Claude Code's permission rules in `settings.json` allow, ask or deny tool
+patterns, fixed per user or project. The gate adds what they lack:
+
+- Targets per task. The mandate lists the hosts, remotes, paths and
+  recipients for one task, and a person changes it when the task changes.
+- Checks inside a command: which remote a `git push` reaches, which host a
+  `curl` calls, which file a redirect writes.
+- Memory across calls: a retry of a blocked action, a run of denials.
+- An optional model judge, which can run on a local model.
+- Its own audit trail, the ledger.
+
+The gate never answers allow, so the permission rules still apply.
