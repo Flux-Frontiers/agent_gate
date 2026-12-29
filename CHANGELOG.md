@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
+### Added
+
+- **The Zenodo concept DOI** in the README badge and citation, the docs site
+  and `CITATION.cff`. It always resolves to the newest archived release.
+
+### Security
+
+- **Lock patched for 30 Dependabot alerts**, all low or medium: filelock
+  4.7.0, through virtualenv in the dev group. An installed agent-gate never
+  used it, and has no required dependencies.
+
 ## [0.1.0] - 2026-12-01
 
 The first release, on PyPI as `agent-gate-hook` (the command is

@@ -5,7 +5,7 @@ mandate and the [Laws of Agents](laws.md) before the call runs. It answers
 deny, ask, or nothing. It never answers allow, so it can only make Claude
 Code's existing permission flow stricter.
 
-Status: version 0.1.0, a working prototype with tests. It is not yet run
+Status: version 0.1.1, a working prototype with tests. It is not yet run
 against live sessions.
 
 ## Why
@@ -42,13 +42,13 @@ Two lessons shape this gate:
 
 If you use agent-gate in your research or project, please cite it:
 
-> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
+> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.1) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
 
 ```bibtex
 @software{suchanek_agentgate,
   author    = {Suchanek, Eric G.},
   title     = {{agent-gate}: A Claude Code Hook That Enforces the Laws of Agents},
-  version   = {0.1.0},
+  version   = {0.1.1},
   year      = {2026},
   publisher = {Flux-Frontiers},
   url       = {https://github.com/Flux-Frontiers/agent_gate},

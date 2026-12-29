@@ -2,7 +2,7 @@
 
 ## Scope
 
-In scope for 0.1.0:
+In scope for 0.1.1:
 
 - Gating Claude Code tool calls through the PreToolUse hook.
 - A mandate file a person writes: task, writable paths, network hosts, git
@@ -11,7 +11,7 @@ In scope for 0.1.0:
   repeated-denial rules, and an optional fast model gate (layer 2).
 - Failing closed.
 
-Out of scope for 0.1.0:
+Out of scope for 0.1.1:
 
 - Other agent harnesses. The core (`rules`, `model_gate`, `hook.evaluate`)
   takes a plain dict, so another harness needs only an adapter.

@@ -16,8 +16,8 @@ authors:
     orcid: "https://orcid.org/0009-0009-0891-1507"
     email: suchanek@flux-frontiers.com
     affiliation: "Flux-Frontiers"
-version: "0.1.0"
-date-released: "2026-12-01"
+version: "0.1.1"
+date-released: "2026-12-29"
 doi: "10.5281/zenodo.24731110"
 license: MIT
 repository-code: "https://github.com/Flux-Frontiers/agent_gate"
