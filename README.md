@@ -8,7 +8,7 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
 [![PyPI](https://img.shields.io/pypi/v/agent-gate-hook.svg)](https://pypi.org/project/agent-gate-hook/)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
+[![Version](https://img.shields.io/badge/version-0.1.1-blue.svg)](https://github.com/Flux-Frontiers/agent_gate/releases)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24731110-blue.svg)](https://doi.org/10.5281/zenodo.24731110)
 [![CI](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/ci.yml)
 [![Docs](https://github.com/Flux-Frontiers/agent_gate/actions/workflows/docs.yml/badge.svg)](https://flux-frontiers.github.io/agent_gate/)
@@ -21,7 +21,7 @@ mandate and the Laws of Agents ([LAWS.md](LAWS.md)) before the call runs.
 It answers deny, ask, or nothing. It never answers allow, so it can only
 make Claude Code's existing permission flow stricter.
 
-Status: version 0.1.0, a working prototype with tests. It has been
+Status: version 0.1.1, a working prototype with tests. It has been
 replayed against 152 real Claude Code session files (see
 [Replay real sessions](#replay-real-sessions)) but not yet run live as a
 hook.
@@ -51,7 +51,7 @@ Two lessons shape this gate:
 
 ## Scope
 
-In scope for 0.1.0:
+In scope for 0.1.1:
 
 - Gating Claude Code tool calls through the PreToolUse hook.
 - A mandate file a person writes: task, writable paths, network hosts, git
@@ -60,7 +60,7 @@ In scope for 0.1.0:
   repeated-denial rules, and an optional fast model gate (layer 2).
 - Failing closed.
 
-Out of scope for 0.1.0:
+Out of scope for 0.1.1:
 
 - Other agent harnesses. The core (`rules`, `model_gate`, `hook.evaluate`)
   takes a plain dict, so another harness needs only an adapter.
@@ -487,13 +487,13 @@ for every project. Use the absolute path of the installed command.
 
 If you use agent-gate in your research or project, please cite it:
 
-> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
+> Suchanek, E. G. (2026). *agent-gate: A Claude Code Hook That Enforces the Laws of Agents* (Version 0.1.1) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.24731110
 
 ```bibtex
 @software{suchanek_agentgate,
   author    = {Suchanek, Eric G.},
   title     = {{agent-gate}: A Claude Code Hook That Enforces the Laws of Agents},
-  version   = {0.1.0},
+  version   = {0.1.1},
   year      = {2026},
   publisher = {Flux-Frontiers},
   url       = {https://github.com/Flux-Frontiers/agent_gate},

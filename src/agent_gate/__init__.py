@@ -5,4 +5,4 @@ nothing. It never answers allow, so it can only tighten the permission flow
 it sits in front of.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
